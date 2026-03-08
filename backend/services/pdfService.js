@@ -82,6 +82,7 @@ class PDFService {
         return await this.generatePaseMedicov2({
             folio: data.folio,
             fecha: data.fecha,
+            hash: data.hash,
             tipoPersona: data.tipoPersona,
             nombreTitular: data.nombreTitular,
             tipoPaciente: data.tipoPaciente,
@@ -94,7 +95,7 @@ class PDFService {
         this.validatePDFData(data);
         let auxHeight = 0;
         let regenerate = true;
-        if(!data.folio){
+        if (!data.folio) {
             regenerate = false;
             const response = await foliosService.generateFolio();
             data.folio = response.folio;
