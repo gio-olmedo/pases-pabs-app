@@ -5,7 +5,7 @@ const { Folios } = require('../entities/Folios');
 
 const AppDataSource = new DataSource({
     type: 'sqlite',
-    database: './database.sqlite',
+    database: './database/database.sqlite',
     synchronize: true,
     logging: false,
     entities: [User, Folios]
