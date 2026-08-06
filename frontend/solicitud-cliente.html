@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="/pabs.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitud de Pase Médico | Clientes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/transiciones.css">
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+
+<body x-data="solicitudApp('cliente')" x-init="init()" x-cloak class="bg-gray-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center py-4">
+                <img src="/pabs.png" alt="Logo" class="h-12 mr-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-semibold text-gray-800">Solicitud de Pase Médico</h1>
+                    <p class="text-sm text-gray-500">
+                        <i class="fas fa-file-contract mr-1"></i>Clientes
+                    </p>
+                </div>
+                <a href="/portal" class="ml-auto text-sm text-gray-500 hover:text-gray-700 flex items-center shrink-0">
+                    <i class="fas fa-arrow-left mr-2"></i><span class="hidden sm:inline">Menú</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+
+        <!-- ============================= FORMULARIO ============================= -->
+        <div class="vista bg-white rounded-lg shadow-lg p-6" x-show="!enviada">
+
+            <div class="mb-6 pb-4 border-b">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Solicite su pase médico</h2>
+                <p class="text-gray-600 text-sm">
+                    Complete el formulario. Su solicitud será revisada por el personal autorizado y,
+                    una vez aprobada, se le entregará el pase correspondiente.
+                </p>
+            </div>
+
+            <form class="space-y-6" x-on:submit.prevent="enviarSolicitud()">
+
+                <!-- Honeypot anti-spam: invisible para personas, tentador para bots -->
+                <div class="hidden" aria-hidden="true">
+                    <label for="sitioWeb">No llenar este campo</label>
+                    <input type="text" id="sitioWeb" name="sitioWeb" tabindex="-1" autocomplete="off"
+                        x-model="form.sitioWeb">
+                </div>
+
+                <!-- ---------- Datos del contrato ---------- -->
+                <fieldset>
+                    <legend class="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4">
+                        <i class="fas fa-file-contract mr-1 text-blue-500"></i>Datos del cliente
+                    </legend>
+
+                    <div class="sm:w-2/3">
+                        <label for="numeroContrato" class="block text-sm font-medium text-gray-700 mb-2">
+                            Número de contrato <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="numeroContrato" required x-model="form.numeroContrato"
+                            x-on:input="form.numeroContrato = form.numeroContrato.toUpperCase()"
+                            inputmode="text" autocomplete="off"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Ej. CT-000123">
+                        <p class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-circle-info mr-1"></i>
+                            Lo encuentra en su contrato o estado de cuenta.
+                        </p>
+                    </div>
+
+                    <div class="mt-4 sm:w-2/3">
+                        <label for="correo" class="block text-sm font-medium text-gray-700 mb-2">
+                            Correo electrónico <span class="text-red-500">*</span>
+                        </label>
+                        <input type="email" id="correo" required x-model="form.correo"
+                            x-on:input="form.correo = form.correo.toLowerCase()"
+                            autocomplete="email" inputmode="email"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="nombre@correo.com">
+                        <p class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-circle-info mr-1"></i>
+                            Con este correo y su número de solicitud podrá consultar el estado de su trámite.
+                        </p>
+                    </div>
+                </fieldset>
+
+                <!-- ---------- ¿Para quién es el pase? ---------- -->
+                <fieldset class="pt-2 border-t">
+                    <legend class="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4 pt-4">
+                        <i class="fas fa-user-injured mr-1 text-blue-500"></i>¿Para quién es el pase?
+                    </legend>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="flex items-center p-4 border rounded-md cursor-pointer hover:bg-gray-50 transition"
+                            :class="form.paraQuien === 'titular' ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-gray-200'">
+                            <input type="radio" name="paraQuien" value="titular" x-model="form.paraQuien"
+                                class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="ml-3 text-sm text-gray-700">
+                                <i class="fas fa-user mr-2 text-blue-500"></i>Para mí (titular)
+                            </span>
+                        </label>
+                        <label class="flex items-center p-4 border rounded-md cursor-pointer hover:bg-gray-50 transition"
+                            :class="form.paraQuien === 'familiar' ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500' : 'border-gray-200'">
+                            <input type="radio" name="paraQuien" value="familiar" x-model="form.paraQuien"
+                                class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="ml-3 text-sm text-gray-700">
+                                <i class="fas fa-users mr-2 text-blue-500"></i>Para un familiar
+                            </span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <!-- ---------- Datos del familiar (condicional) ---------- -->
+                <fieldset class="pt-2 border-t" x-show="esParaFamiliar" x-transition x-cloak>
+                    <legend class="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4 pt-4">
+                        <i class="fas fa-users mr-1 text-blue-500"></i>Datos del familiar
+                    </legend>
+
+                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                        Parentesco <span class="text-red-500">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                        <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50 transition"
+                            :class="form.tipoPaciente === 'esposo' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'">
+                            <input type="radio" name="tipoPaciente" value="esposo" x-model="form.tipoPaciente"
+                                class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="ml-3 text-sm text-gray-700">
+                                <i class="fas fa-heart mr-2 text-red-500"></i>Esposo(a)
+                            </span>
+                        </label>
+                        <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50 transition"
+                            :class="form.tipoPaciente === 'hijo' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'">
+                            <input type="radio" name="tipoPaciente" value="hijo" x-model="form.tipoPaciente"
+                                class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="ml-3 text-sm text-gray-700">
+                                <i class="fas fa-child mr-2 text-blue-500"></i>Hijo(a)
+                            </span>
+                        </label>
+                        <label class="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50 transition"
+                            :class="form.tipoPaciente === 'beneficiario' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'">
+                            <input type="radio" name="tipoPaciente" value="beneficiario" x-model="form.tipoPaciente"
+                                class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="ml-3 text-sm text-gray-700">
+                                <i class="fas fa-user-plus mr-2 text-green-500"></i>Beneficiario
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="pacienteNombres" class="block text-sm font-medium text-gray-700 mb-2">
+                                Nombre(s) <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="pacienteNombres" x-model="form.pacienteNombres"
+                                x-on:blur="form.pacienteNombres = capitalizeWords(form.pacienteNombres)"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Nombre del familiar">
+                        </div>
+                        <div>
+                            <label for="pacienteApellidoPaterno" class="block text-sm font-medium text-gray-700 mb-2">
+                                Apellido paterno <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="pacienteApellidoPaterno" x-model="form.pacienteApellidoPaterno"
+                                x-on:blur="form.pacienteApellidoPaterno = capitalizeWords(form.pacienteApellidoPaterno)"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Apellido paterno">
+                        </div>
+                        <div>
+                            <label for="pacienteApellidoMaterno" class="block text-sm font-medium text-gray-700 mb-2">
+                                Apellido materno
+                            </label>
+                            <input type="text" id="pacienteApellidoMaterno" x-model="form.pacienteApellidoMaterno"
+                                x-on:blur="form.pacienteApellidoMaterno = capitalizeWords(form.pacienteApellidoMaterno)"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Apellido materno">
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- ---------- Detalle de la cita ---------- -->
+                <fieldset class="pt-2 border-t">
+                    <legend class="text-sm font-semibold text-gray-800 uppercase tracking-wide mb-4 pt-4">
+                        <i class="fas fa-calendar-check mr-1 text-blue-500"></i>Detalle de la cita
+                    </legend>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fecha" class="block text-sm font-medium text-gray-700 mb-2">
+                                Fecha requerida <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" id="fecha" required x-model="form.fecha" :min="fechaMinima"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="tipoAtencion" class="block text-sm font-medium text-gray-700 mb-2">
+                                Motivo de la visita <span class="text-red-500">*</span>
+                            </label>
+                            <select id="tipoAtencion" required x-model="form.tipoAtencion"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Seleccione</option>
+                                <option value="consulta">Consulta</option>
+                                <option value="examen_medico">Examen médico</option>
+                                <option value="accidente">Accidente</option>
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <!-- ---------- Error ---------- -->
+                <div class="p-4 bg-red-100 border border-red-400 text-red-700 rounded-md" x-show="errorText"
+                    x-transition x-cloak>
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <span x-text="errorText"></span>
+                </div>
+
+                <!-- ---------- Botones ---------- -->
+                <div class="flex flex-col sm:flex-row gap-4 pt-4 border-t">
+                    <button type="submit" :disabled="!formValido() || enviando"
+                        :class="formValido() && !enviando ? 'bg-blue-500 hover:bg-blue-600 cursor-pointer' : 'bg-gray-400 cursor-not-allowed'"
+                        class="flex-1 text-white py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 font-medium">
+                        <span x-show="!enviando"><i class="fas fa-paper-plane mr-2"></i>Enviar solicitud</span>
+                        <span x-show="enviando" x-cloak>
+                            <i class="fas fa-circle-notch fa-spin mr-2"></i>Enviando...
+                        </span>
+                    </button>
+                    <a href="/portal/consulta" class="block text-sm text-blue-600 hover:text-blue-800 underline mb-6">
+                <i class="fas fa-magnifying-glass mr-1"></i>Consultar el estado de esta solicitud
+            </a>
+
+                    <button type="button" x-on:click="nuevaSolicitud()"
+                        class="flex-1 sm:flex-none bg-gray-300 text-gray-700 py-3 px-6 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition duration-200 font-medium">
+                        <i class="fas fa-undo mr-2"></i>Limpiar
+                    </button>
+                </div>
+
+                <p class="text-xs text-gray-500 text-center pt-2">
+                    <i class="fas fa-lock mr-1"></i>
+                    Sus datos se utilizan únicamente para tramitar el pase médico.
+                </p>
+            </form>
+        </div>
+
+        <!-- ============================ CONFIRMACIÓN ============================ -->
+        <div class="vista bg-white rounded-lg shadow-lg p-8 text-center" x-show="enviada" x-cloak>
+            <i class="fas fa-clock text-5xl text-amber-500 mb-4"></i>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Solicitud enviada</h2>
+            <p class="text-gray-600 mb-6">
+                Su solicitud quedó registrada y está <strong>pendiente de aprobación</strong>.
+                El personal autorizado la revisará y le informará cuando su pase esté listo.
+            </p>
+
+            <div class="bg-blue-50 rounded-lg p-6 mb-6 inline-block">
+                <div class="text-sm text-gray-600 mb-1">Número de solicitud</div>
+                <div class="text-3xl font-bold text-blue-600" x-text="folioSolicitud"></div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-md p-4 mb-6 text-left">
+                <i class="fas fa-circle-info mr-2"></i>
+                Conserve este número. <strong>Aún no es un pase médico válido</strong>: el folio y el
+                código QR se generan hasta que la solicitud sea aprobada.
+            </div>
+
+            <button type="button" x-on:click="nuevaSolicitud()"
+                class="bg-blue-500 text-white py-3 px-6 rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 font-medium">
+                <i class="fas fa-plus mr-2"></i>Enviar otra solicitud
+            </button>
+        </div>
+
+    </main>
+
+    <script src="/transiciones.js" defer></script>
+    <script src="/solicitud.js" defer></script>
+    <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
+</body>
+
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="/pabs.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultar Solicitud | Pase Médico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/transiciones.css">
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+
+<body x-data="consultaApp()" x-init="init()" x-cloak class="bg-gray-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center py-4">
+                <img src="/pabs.png" alt="Logo" class="h-12 mr-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-semibold text-gray-800">Consultar Solicitud</h1>
+                    <p class="text-sm text-gray-500">
+                        <i class="fas fa-magnifying-glass mr-1"></i>Estado de su pase médico
+                    </p>
+                </div>
+                <a href="/portal" class="ml-auto text-sm text-gray-500 hover:text-gray-700 flex items-center shrink-0">
+                    <i class="fas fa-arrow-left mr-2"></i><span class="hidden sm:inline">Menú</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+
+        <!-- ============================== BÚSQUEDA ============================== -->
+        <div class="vista bg-white rounded-lg shadow-lg p-6" x-show="!resultado">
+
+            <div class="mb-6 pb-4 border-b">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Consulte el estado de su solicitud</h2>
+                <p class="text-gray-600 text-sm">
+                    Capture el número de solicitud que recibió al enviarla y el correo con el que la registró.
+                </p>
+            </div>
+
+            <form class="space-y-5" x-on:submit.prevent="consultar()">
+                <div>
+                    <label for="folioSolicitud" class="block text-sm font-medium text-gray-700 mb-2">
+                        Número de solicitud <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="folioSolicitud" required x-model="form.folioSolicitud"
+                        x-on:input="form.folioSolicitud = form.folioSolicitud.toUpperCase()"
+                        autocomplete="off"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="SOL-000123">
+                </div>
+
+                <div>
+                    <label for="correo" class="block text-sm font-medium text-gray-700 mb-2">
+                        Correo electrónico <span class="text-red-500">*</span>
+                    </label>
+                    <input type="email" id="correo" required x-model="form.correo"
+                        x-on:input="form.correo = form.correo.toLowerCase()"
+                        autocomplete="email" inputmode="email"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="nombre@correo.com">
+                    <p class="text-xs text-gray-500 mt-2">
+                        <i class="fas fa-circle-info mr-1"></i>
+                        Debe ser el mismo correo con el que hizo la solicitud.
+                    </p>
+                </div>
+
+                <div class="p-4 bg-red-100 border border-red-400 text-red-700 rounded-md text-sm" x-show="errorText"
+                    x-transition x-cloak>
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <span x-text="errorText"></span>
+                </div>
+
+                <button type="submit" :disabled="!formValido() || consultando"
+                    :class="formValido() && !consultando ? 'bg-blue-500 hover:bg-blue-600 cursor-pointer' : 'bg-gray-400 cursor-not-allowed'"
+                    class="w-full text-white py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 font-medium">
+                    <span x-show="!consultando"><i class="fas fa-magnifying-glass mr-2"></i>Consultar</span>
+                    <span x-show="consultando" x-cloak>
+                        <i class="fas fa-circle-notch fa-spin mr-2"></i>Consultando...
+                    </span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t text-center text-sm text-gray-500">
+                ¿Aún no ha solicitado su pase?
+                <a href="/portal/solicitud/empleado" class="text-blue-600 hover:text-blue-800 underline ml-1">Empleados</a>
+                <span class="mx-1">·</span>
+                <a href="/portal/solicitud/cliente" class="text-blue-600 hover:text-blue-800 underline">Clientes</a>
+            </div>
+        </div>
+
+        <!-- ============================== RESULTADO ============================= -->
+        <div class="vista bg-white rounded-lg shadow-lg p-6 sm:p-8" x-show="resultado" x-cloak>
+
+            <div class="text-center pb-6 mb-6 border-b">
+                <i class="fas text-5xl mb-4" :class="iconoEstatus()"></i>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2" x-text="tituloEstatus()"></h2>
+                <p class="text-gray-600 text-sm max-w-lg mx-auto" x-text="descripcionEstatus()"></p>
+
+                <div class="mt-4 inline-block bg-gray-50 rounded-lg px-6 py-3">
+                    <div class="text-xs text-gray-500 mb-1">Número de solicitud</div>
+                    <div class="text-2xl font-bold font-mono text-gray-800"
+                        x-text="resultado?.folioSolicitud"></div>
+                </div>
+            </div>
+
+            <!-- Motivo del rechazo -->
+            <div class="bg-red-50 border border-red-200 text-red-800 rounded-md p-4 mb-6" x-show="esRechazada"
+                x-cloak>
+                <div class="font-semibold text-sm mb-1">
+                    <i class="fas fa-circle-info mr-1"></i>Motivo
+                </div>
+                <p class="text-sm" x-text="resultado?.motivoRechazo"></p>
+            </div>
+
+            <!-- Datos de la solicitud -->
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-500">
+                    <dt class="text-xs font-medium text-gray-600 mb-1">
+                        <i class="fas fa-calendar mr-1"></i>Fecha solicitada
+                    </dt>
+                    <dd class="text-gray-900" x-text="resultado?.fecha"></dd>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-500">
+                    <dt class="text-xs font-medium text-gray-600 mb-1">
+                        <i class="fas fa-stethoscope mr-1"></i>Motivo de la visita
+                    </dt>
+                    <dd class="text-gray-900" x-text="textoBonito(resultado?.tipoAtencion)"></dd>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-500">
+                    <dt class="text-xs font-medium text-gray-600 mb-1">
+                        <i class="fas fa-id-card mr-1"></i>Titular
+                    </dt>
+                    <dd class="text-gray-900">
+                        <span x-show="resultado?.nombreTitular" x-text="resultado?.nombreTitular"></span>
+                        <span x-show="!resultado?.nombreTitular" x-cloak class="text-gray-500 italic"
+                            x-text="'Contrato ' + (resultado?.numeroContrato || '—')"></span>
+                    </dd>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-500">
+                    <dt class="text-xs font-medium text-gray-600 mb-1">
+                        <i class="fas fa-user-injured mr-1"></i>Paciente
+                    </dt>
+                    <dd class="text-gray-900" x-text="etiquetaPaciente()"></dd>
+                </div>
+            </dl>
+
+            <!-- Pase emitido -->
+            <div class="bg-green-50 border border-green-200 rounded-md p-5 mb-6 text-center"
+                x-show="esAprobada && resultado?.paseVigente" x-cloak>
+                <div class="text-sm text-gray-600 mb-1">Folio del pase</div>
+                <div class="text-2xl font-bold text-green-700 font-mono mb-4" x-text="resultado?.folioGenerado"></div>
+                <button type="button" x-on:click="descargarPase()"
+                    class="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-200 font-medium">
+                    <i class="fas fa-file-pdf mr-2"></i>Descargar mi pase
+                </button>
+                <p class="text-xs text-gray-500 mt-3">
+                    El pase incluye un código QR con el que se verifica su autenticidad.
+                </p>
+            </div>
+
+            <!-- Pase revocado -->
+            <div class="bg-red-50 border border-red-200 text-red-800 rounded-md p-4 mb-6" x-show="resultado?.paseRevocado"
+                x-cloak>
+                <i class="fas fa-ban mr-2"></i>
+                El pase <strong x-text="resultado?.folioGenerado"></strong> fue desactivado y ya no puede descargarse.
+            </div>
+
+            <div class="text-center">
+                <button type="button" x-on:click="nuevaConsulta()"
+                    class="bg-gray-200 text-gray-700 py-2 px-5 rounded-md hover:bg-gray-300 transition duration-200 text-sm font-medium">
+                    <i class="fas fa-arrow-left mr-2"></i>Consultar otra solicitud
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="/transiciones.js" defer></script>
+    <script src="/consulta.js" defer></script>
+    <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
+</body>
+
+</html>

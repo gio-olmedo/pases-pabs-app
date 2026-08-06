@@ -20,8 +20,10 @@ class PDFService {
             throw new Error('Tipo de persona debe ser "empleado" o "cliente"');
         }
 
-        if (!['hijo', 'esposo', 'beneficiario'].includes(tipoPaciente)) {
-            throw new Error('Tipo de paciente debe ser "hijo", "esposo" o "beneficiario"');
+        // 'titular' cubre el caso en que el pase es para la propia persona
+        // titular del servicio (llega así desde las solicitudes públicas).
+        if (!['titular', 'hijo', 'esposo', 'beneficiario'].includes(tipoPaciente)) {
+            throw new Error('Tipo de paciente debe ser "titular", "hijo", "esposo" o "beneficiario"');
         }
 
         return true;
@@ -189,16 +191,21 @@ class PDFService {
         doc.fontSize(11).font('Helvetica-Bold').text('Paciente (marcar una):', 28, auxHeight);
 
         auxHeight += 20;
-        const opciones = ['hijo', 'esposo', 'beneficiario'];
+        const opciones = [
+            { valor: 'titular', etiqueta: 'Titular' },
+            { valor: 'hijo', etiqueta: 'Hijo(a)' },
+            { valor: 'esposo', etiqueta: 'Esposo(a)' },
+            { valor: 'beneficiario', etiqueta: 'Beneficiario' }
+        ];
         let optX = 28;
         const optY = auxHeight;
-        opciones.forEach((opt, i) => {
-            const checked = datos.tipoPaciente === opt;
-            let name = opt + '(a)';
-            name = name.charAt(0).toUpperCase() + name.slice(1);
+        // Paso de 105 pt: con cuatro opciones, la última termina antes del
+        // recuadro de Sello/Firma, que arranca en width - 160.
+        opciones.forEach((opt) => {
+            const checked = datos.tipoPaciente === opt.valor;
             drawCheckbox(optX, optY, 12, checked);
-            doc.fontSize(10).font('Helvetica').text(name, optX + 18, optY - 1);
-            optX += 140;
+            doc.fontSize(10).font('Helvetica').text(opt.etiqueta, optX + 18, optY - 1);
+            optX += 105;
         });
 
         auxHeight += 30;
@@ -225,7 +232,9 @@ class PDFService {
 
         // Finaliza
         // doc.end();
-        if (!regenerate) this.folioService.registerFolio(datos, username);
+        // Se espera el guardado a propósito: si falla, el controller responde
+        // con error en vez de entregar un PDF cuyo QR nunca verificaría.
+        if (!regenerate) await this.folioService.registerFolio(datos, username);
         return doc;
     }
 

@@ -121,7 +121,9 @@ class FolioService {
             usuarioRegistro: username,
             tipoAtencion: data.tipoAtencion
         });
-        await this.folioRepository.save(newFolio);
+        // Se devuelve el registro guardado: la aprobación de solicitudes
+        // necesita el id y el folio resultantes.
+        return await this.folioRepository.save(newFolio);
     }
 
     async deactivateFolio(id) {

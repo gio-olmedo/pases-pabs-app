@@ -8,11 +8,45 @@ window.pasesApp = function () {
         successMessage: false,
         errorMessage: false,
         errorText: '',
-        showList: false,
+
+        // Vista activa del panel: 'form' | 'folios' | 'solicitudes'
+        vista: 'form',
 
         // Data
         records: [],
         searchQuery: '',
+
+        // --- Solicitudes (capturadas desde las páginas públicas) ---
+        solicitudes: [],
+        solicitudesFilters: {
+            term: '',
+            estatus: 'pendiente',
+            tipoPersona: '',
+            tipoAtencion: '',
+            fechaInicio: '',
+            fechaFin: '',
+            page: 1,
+            size: 20
+        },
+        solicitudesTotal: 0,
+        solicitudesTotalPages: 0,
+        pendientesCount: 0,
+        cargandoSolicitudes: false,
+
+        // Modal de aprobación
+        showAprobarModal: false,
+        solicitudActiva: null,
+        aprobarForm: {
+            nombreTitular: '',
+            tipoPaciente: '',
+            nombrePaciente: '',
+            fecha: '',
+            tipoAtencion: ''
+        },
+
+        // Modal de rechazo
+        showRechazarModal: false,
+        motivoRechazo: '',
 
         // filters & pagination
         filters: {
@@ -113,7 +147,7 @@ window.pasesApp = function () {
 
         showLogin() {
             this.isAuthenticated = false;
-            this.showList = false;
+            this.vista = 'form';
             this.login.username = '';
             this.login.password = '';
         },
@@ -121,6 +155,7 @@ window.pasesApp = function () {
         async showApp() {
             this.isAuthenticated = true;
             await this.initFoliosTable();
+            await this.cargarPendientes();
         },
 
         async getFolios() {
@@ -352,8 +387,303 @@ window.pasesApp = function () {
             }
         },
 
-        handleViewRecords() {
-            this.showList = !this.showList;
+        // Cambia de vista y carga lo que esa vista necesite.
+        //
+        // Los datos se piden ANTES de animar: durante una view transition el
+        // navegador congela la pantalla con una captura, así que esperar la red
+        // dentro de la transición dejaría la interfaz trabada. Como efecto
+        // secundario, la vista nueva entra ya con su contenido puesto, sin que
+        // el spinner alcance a parpadear.
+        async irA(vista) {
+            if (this.vista === vista) return;
+            this.hideMessages();
+
+            if (vista === 'folios') {
+                await this.initFoliosTable();
+            } else if (vista === 'solicitudes') {
+                await this.initSolicitudesTable();
+            }
+
+            await conTransicion(() => { this.vista = vista; });
+        },
+
+        // ================================================================
+        // Solicitudes
+        // ================================================================
+
+        async cargarPendientes() {
+            try {
+                const res = await fetch('/api/solicitudes/pendientes/count', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('authToken')}` }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                this.pendientesCount = data.pendientes || 0;
+            } catch (err) {
+                console.error('Error al contar solicitudes pendientes:', err);
+            }
+        },
+
+        async initSolicitudesTable() {
+            this.cargandoSolicitudes = true;
+            try {
+                const f = this.solicitudesFilters;
+                const res = await fetch('/api/solicitudes/filter', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                    },
+                    body: JSON.stringify({
+                        term: f.term ? f.term.trim() : undefined,
+                        estatus: f.estatus,
+                        tipoPersona: f.tipoPersona,
+                        tipoAtencion: f.tipoAtencion,
+                        fechaInicio: f.fechaInicio,
+                        fechaFin: f.fechaFin,
+                        page: f.page || 1,
+                        size: f.size || 20
+                    })
+                });
+
+                if (!res.ok) throw new Error('Error al obtener las solicitudes');
+
+                const data = await res.json();
+                this.solicitudes = data.data || [];
+                this.solicitudesTotal = data.total || 0;
+                this.solicitudesTotalPages = Math.max(1, Math.ceil(this.solicitudesTotal / (f.size || 20)));
+            } catch (err) {
+                console.error('Error al obtener solicitudes:', err);
+                this.solicitudes = [];
+                this.showErrorMessage('Error al obtener las solicitudes. Verifique la conexión con el servidor.');
+            } finally {
+                this.cargandoSolicitudes = false;
+            }
+        },
+
+        async aplicarFiltrosSolicitudes() {
+            this.solicitudesFilters.page = 1;
+            await this.initSolicitudesTable();
+        },
+
+        async limpiarFiltrosSolicitudes() {
+            this.solicitudesFilters = {
+                term: '',
+                estatus: '',
+                tipoPersona: '',
+                tipoAtencion: '',
+                fechaInicio: '',
+                fechaFin: '',
+                page: 1,
+                size: 20
+            };
+            await this.initSolicitudesTable();
+        },
+
+        async irAPaginaSolicitudes(page) {
+            if (!page || page < 1) return;
+            if (this.solicitudesTotalPages && page > this.solicitudesTotalPages) {
+                page = this.solicitudesTotalPages;
+            }
+            this.solicitudesFilters.page = page;
+            await this.initSolicitudesTable();
+        },
+
+        // --- Aprobación -------------------------------------------------
+
+        abrirAprobar(id) {
+            const s = this.solicitudes.find(x => x.id === id);
+            if (!s) return this.showErrorMessage('Solicitud no encontrada en la lista.');
+
+            this.solicitudActiva = s;
+            this.aprobarForm = {
+                // Para clientes llega vacío a propósito: hay que cotejar el
+                // contrato y capturar a nombre de quién se emite el pase.
+                nombreTitular: s.nombreTitular || '',
+                tipoPaciente: s.tipoPaciente || 'titular',
+                nombrePaciente: s.nombrePaciente || '',
+                fecha: s.fecha || '',
+                tipoAtencion: s.tipoAtencion || ''
+            };
+            this.showAprobarModal = true;
+        },
+
+        cerrarAprobar() {
+            this.showAprobarModal = false;
+            this.solicitudActiva = null;
+        },
+
+        aprobarValido() {
+            const f = this.aprobarForm;
+            if (!f.nombreTitular.trim() || !f.fecha || !f.tipoAtencion || !f.tipoPaciente) return false;
+            // Si el pase es para un familiar, su nombre es obligatorio
+            if (f.tipoPaciente !== 'titular' && !f.nombrePaciente.trim()) return false;
+            return true;
+        },
+
+        async confirmarAprobar() {
+            if (!this.aprobarValido()) {
+                return this.showErrorMessage('Complete los campos requeridos antes de aprobar.');
+            }
+
+            this.loading = true;
+            try {
+                const res = await fetch(`/api/solicitudes/${this.solicitudActiva.id}/aprobar`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                    },
+                    body: JSON.stringify(this.aprobarForm)
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'No se pudo aprobar la solicitud');
+
+                this.showToast(`Solicitud aprobada. Pase ${data.folioGenerado} emitido ✅`, 'success');
+                this.cerrarAprobar();
+
+                // El PDF se descarga con el endpoint que ya existía para folios
+                if (data.folioId) await this.regeneratePDF(data.folioId);
+
+                await this.initSolicitudesTable();
+                await this.cargarPendientes();
+            } catch (err) {
+                console.error('Error al aprobar solicitud:', err);
+                this.showErrorMessage(err.message || 'Error al aprobar la solicitud');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        // --- Rechazo ----------------------------------------------------
+
+        abrirRechazar(id) {
+            const s = this.solicitudes.find(x => x.id === id);
+            if (!s) return this.showErrorMessage('Solicitud no encontrada en la lista.');
+
+            this.solicitudActiva = s;
+            this.motivoRechazo = '';
+            this.showRechazarModal = true;
+        },
+
+        cerrarRechazar() {
+            this.showRechazarModal = false;
+            this.solicitudActiva = null;
+            this.motivoRechazo = '';
+        },
+
+        async confirmarRechazar() {
+            if (this.motivoRechazo.trim().length < 5) {
+                return this.showErrorMessage('Indique el motivo del rechazo (mínimo 5 caracteres).');
+            }
+
+            this.loading = true;
+            try {
+                const res = await fetch(`/api/solicitudes/${this.solicitudActiva.id}/rechazar`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                    },
+                    body: JSON.stringify({ motivoRechazo: this.motivoRechazo })
+                });
+
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'No se pudo rechazar la solicitud');
+
+                this.showToast('Solicitud rechazada', 'error');
+                this.cerrarRechazar();
+                await this.initSolicitudesTable();
+                await this.cargarPendientes();
+            } catch (err) {
+                console.error('Error al rechazar solicitud:', err);
+                this.showErrorMessage(err.message || 'Error al rechazar la solicitud');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        // --- Presentación ------------------------------------------------
+
+        // Rutas del portal externo. Se arman con el origen actual para que
+        // sirvan igual en localhost, en la red interna o en el dominio de
+        // producción, sin configurar nada.
+        enlaceExterno(destino) {
+            const rutas = {
+                portal: '/portal',
+                empleado: '/portal/solicitud/empleado',
+                cliente: '/portal/solicitud/cliente',
+                consulta: '/portal/consulta'
+            };
+            return window.location.origin + (rutas[destino] || rutas.portal);
+        },
+
+        async copiarEnlace(destino) {
+            const enlace = this.enlaceExterno(destino);
+            // Frases completas, no sustantivos sueltos: así el mensaje se lee
+            // natural ("Enlace del portal", "Enlace para empleados").
+            const nombre = {
+                portal: 'del portal',
+                empleado: 'para empleados',
+                cliente: 'para clientes',
+                consulta: 'de consulta'
+            }[destino] || 'del portal';
+
+            try {
+                // La API de portapapeles sólo existe en contextos seguros
+                // (https o localhost). En http sobre la red interna no está,
+                // por eso el respaldo con execCommand.
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(enlace);
+                } else {
+                    const area = document.createElement('textarea');
+                    area.value = enlace;
+                    area.setAttribute('readonly', '');
+                    area.style.position = 'fixed';
+                    area.style.opacity = '0';
+                    document.body.appendChild(area);
+                    area.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(area);
+                    if (!ok) throw new Error('El navegador no permitió copiar');
+                }
+
+                this.showToast(`Enlace ${nombre} copiado 📋`, 'success');
+            } catch (err) {
+                console.error('Error al copiar el enlace:', err);
+                // Si no se pudo copiar, al menos que pueda leerlo y copiarlo a mano
+                this.showErrorMessage(`No se pudo copiar automáticamente. El enlace es: ${enlace}`);
+            }
+        },
+
+        claseEstatus(estatus) {
+            return {
+                pendiente: 'bg-amber-100 text-amber-800',
+                aprobada: 'bg-green-100 text-green-800',
+                rechazada: 'bg-red-100 text-red-800'
+            }[estatus] || 'bg-gray-100 text-gray-800';
+        },
+
+        etiquetaEstatus(estatus) {
+            return {
+                pendiente: 'Pendiente',
+                aprobada: 'Aprobada',
+                rechazada: 'Rechazada'
+            }[estatus] || estatus;
+        },
+
+        // Nombre del solicitante. Los clientes llegan sin nombre —su página
+        // pública sólo pide el contrato—, así que se marca como pendiente de
+        // capturar; el número de contrato se muestra aparte, debajo.
+        identificaSolicitante(s) {
+            if (s.nombreTitular) return s.nombreTitular;
+            return s.tipoPersona === 'cliente' ? 'Por capturar' : '—';
+        },
+
+        textoBonito(valor) {
+            if (!valor) return '—';
+            return String(valor).toUpperCase().replace(/_/g, ' ');
         },
 
         // Filters & pagination handlers

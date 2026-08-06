@@ -11,6 +11,10 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <link rel="stylesheet" href="/transiciones.css">
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 
 <body x-data="pasesApp()" x-init="init()" x-cloak class="bg-gray-100 min-h-screen">
@@ -60,10 +64,22 @@
                         <h1 class="text-xl font-semibold text-gray-800">Sistema de Generación de Pases</h1>
                     </div>
                     <div class="flex items-center ml-auto space-x-4">
-                        <button id="viewRecordsBtn" x-on:click.prevent="handleViewRecords()"
-                            class="text-gray-500 hover:text-gray-700 transition duration-200 flex items-center">
-                            <i class="fa-regular fa-circle-user mr-2"></i>
-                            <span x-text="showList ? 'Volver al Formulario' : 'Ver Registros'"></span>
+                        <button x-on:click.prevent="irA('form')"
+                            :class="vista === 'form' ? 'text-blue-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                            class="transition duration-200 flex items-center">
+                            <i class="fas fa-file-circle-plus mr-2"></i>Nuevo Pase
+                        </button>
+                        <button x-on:click.prevent="irA('folios')"
+                            :class="vista === 'folios' ? 'text-blue-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                            class="transition duration-200 flex items-center">
+                            <i class="fa-regular fa-rectangle-list mr-2"></i>Registros
+                        </button>
+                        <button x-on:click.prevent="irA('solicitudes')"
+                            :class="vista === 'solicitudes' ? 'text-blue-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                            class="transition duration-200 flex items-center relative">
+                            <i class="fas fa-inbox mr-2"></i>Solicitudes
+                            <span x-show="pendientesCount > 0" x-cloak x-text="pendientesCount"
+                                class="ml-2 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-bold text-white bg-red-500 rounded-full"></span>
                         </button>
                         <div class="w-px h-6 bg-gray-300"></div>
                         <button id="logoutBtn" x-on:click.prevent="handleLogout()"
@@ -76,7 +92,7 @@
         </header>
 
         <!-- TOP 20 users -->
-        <div id="listUsersSection" class="" x-show="showList" x-transition>
+        <div id="listUsersSection" class="vista" x-show="vista === 'folios'" x-cloak>
             <section class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                 <h1 class="text-2xl font-bold my-4">Registros de Pases Médicos</h1>
                 <div class="mb-4 flex items-left">
@@ -205,8 +221,343 @@
             </section>
         </div>
 
+        <!-- ======================= SOLICITUDES DE PASE ======================= -->
+        <div id="solicitudesSection" class="vista" x-show="vista === 'solicitudes'" x-cloak>
+            <section class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+
+                <div class="my-4 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold">Solicitudes de Pase</h1>
+                        <p class="text-gray-600 text-sm mt-1">
+                            Capturadas por empleados y clientes desde los formularios públicos.
+                            Al aprobar una solicitud se emite el pase y se descarga su PDF.
+                        </p>
+                    </div>
+
+                    <!-- Enlaces del portal externo, para compartir o hacer QR -->
+                    <div class="flex flex-col items-start lg:items-end gap-2 shrink-0">
+                        <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                            Enlaces para usuarios externos
+                        </span>
+
+                        <!-- El portal es el enlace principal: lleva al menú con
+                             las tres opciones. Los directos son para cuando se
+                             quiere saltar el menú (ej. un QR sólo para empleados). -->
+                        <button x-on:click.prevent="copiarEnlace('portal')" :title="enlaceExterno('portal')"
+                            class="flex items-center bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition duration-200 text-sm font-medium">
+                            <i class="fas fa-house-medical mr-2"></i>Portal (menú principal)
+                            <i class="fas fa-copy ml-2 opacity-75"></i>
+                        </button>
+
+                        <div class="flex flex-wrap gap-2 justify-start lg:justify-end">
+                            <button x-on:click.prevent="copiarEnlace('empleado')" :title="enlaceExterno('empleado')"
+                                class="flex items-center bg-white border border-gray-300 text-gray-700 py-1.5 px-3 rounded-md hover:bg-gray-50 hover:border-blue-400 transition duration-200 text-xs">
+                                <i class="fas fa-id-badge mr-2 text-blue-500"></i>Empleados
+                                <i class="fas fa-copy ml-2 text-gray-400"></i>
+                            </button>
+                            <button x-on:click.prevent="copiarEnlace('cliente')" :title="enlaceExterno('cliente')"
+                                class="flex items-center bg-white border border-gray-300 text-gray-700 py-1.5 px-3 rounded-md hover:bg-gray-50 hover:border-blue-400 transition duration-200 text-xs">
+                                <i class="fas fa-file-contract mr-2 text-blue-500"></i>Clientes
+                                <i class="fas fa-copy ml-2 text-gray-400"></i>
+                            </button>
+                            <button x-on:click.prevent="copiarEnlace('consulta')" :title="enlaceExterno('consulta')"
+                                class="flex items-center bg-white border border-gray-300 text-gray-700 py-1.5 px-3 rounded-md hover:bg-gray-50 hover:border-green-500 transition duration-200 text-xs">
+                                <i class="fas fa-magnifying-glass mr-2 text-green-600"></i>Consulta
+                                <i class="fas fa-copy ml-2 text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buscador -->
+                <div class="mb-4 flex items-left">
+                    <input type="text" placeholder="Buscar por acuse, contrato, correo, titular o paciente..."
+                        class="w-96 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        x-model.debounce="solicitudesFilters.term"
+                        x-on:input.debounce.400ms="aplicarFiltrosSolicitudes()" />
+                    <button x-on:click.prevent="solicitudesFilters.term = ''; aplicarFiltrosSolicitudes()"
+                        class="ml-2 bg-red-300 text-gray-700 py-2 px-4 rounded-md hover:bg-red-400 focus:outline-none focus:ring-2 focus:ring-red-500 transition duration-200">
+                        <i class="fas fa-times mr-2"></i>Limpiar
+                    </button>
+                </div>
+
+                <!-- Filtros -->
+                <div class="flex items-center flex-wrap gap-2 pb-6" x-on:change="aplicarFiltrosSolicitudes()">
+                    <input type="date" x-model="solicitudesFilters.fechaInicio"
+                        class="px-2 py-1 border border-gray-300 rounded-md" />
+                    <input type="date" x-model="solicitudesFilters.fechaFin"
+                        class="px-2 py-1 border border-gray-300 rounded-md" />
+                    <select x-model="solicitudesFilters.estatus" class="px-2 py-1 border border-gray-300 rounded-md">
+                        <option value="pendiente">Pendientes</option>
+                        <option value="aprobada">Aprobadas</option>
+                        <option value="rechazada">Rechazadas</option>
+                        <option value="">Todas</option>
+                    </select>
+                    <select x-model="solicitudesFilters.tipoPersona" class="px-2 py-1 border border-gray-300 rounded-md">
+                        <option value="">Afiliación</option>
+                        <option value="empleado">Empleado</option>
+                        <option value="cliente">Cliente</option>
+                    </select>
+                    <select x-model="solicitudesFilters.tipoAtencion"
+                        class="px-2 py-1 border border-gray-300 rounded-md">
+                        <option value="">Tipo Atención</option>
+                        <option value="consulta">Consulta</option>
+                        <option value="examen_medico">Examen médico</option>
+                        <option value="accidente">Accidente</option>
+                    </select>
+                    <button x-on:click.prevent="limpiarFiltrosSolicitudes()"
+                        class="bg-gray-200 text-gray-700 py-1 px-3 rounded-md hover:bg-gray-300">Limpiar filtros</button>
+                </div>
+
+                <!-- Cargando -->
+                <div class="text-center py-10" x-show="cargandoSolicitudes" x-cloak>
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                    <p class="mt-2 text-gray-600">Cargando solicitudes...</p>
+                </div>
+
+                <!-- Vacío -->
+                <div class="bg-white border border-gray-300 rounded-md py-16 text-center"
+                    x-show="!cargandoSolicitudes && solicitudes.length === 0" x-cloak>
+                    <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500">No hay solicitudes que coincidan con los filtros.</p>
+                </div>
+
+                <!-- Tabla -->
+                <div class="overflow-x-auto" x-show="!cargandoSolicitudes && solicitudes.length > 0" x-cloak>
+                    <table class="min-w-full bg-white border border-gray-300">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="py-2 px-2 border-b text-left">Acuse</th>
+                                <th class="py-2 px-2 border-b text-left">Afiliación</th>
+                                <th class="py-2 px-2 border-b text-left">Solicitante</th>
+                                <th class="py-2 px-2 border-b text-left">Paciente</th>
+                                <th class="py-2 px-2 border-b text-left">Parentesco</th>
+                                <th class="py-2 px-2 border-b text-left">Motivo</th>
+                                <th class="py-2 px-2 border-b text-left">Fecha</th>
+                                <th class="py-2 px-2 border-b text-left">Estatus</th>
+                                <th class="py-2 px-2 border-b text-left">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="s in solicitudes" :key="s.id">
+                                <tr class="bg-white border-b hover:bg-gray-50 align-top">
+                                    <td class="px-3 py-2 text-sm font-mono" x-text="s.folioSolicitud"></td>
+                                    <td class="px-3 py-2 text-sm" x-text="textoBonito(s.tipoPersona)"></td>
+                                    <td class="px-3 py-2 text-sm">
+                                        <div :class="s.nombreTitular ? '' : 'text-gray-400 italic'"
+                                            x-text="identificaSolicitante(s)"></div>
+                                        <div class="text-xs text-gray-500" x-show="s.numeroContrato" x-cloak
+                                            x-text="'Contrato: ' + s.numeroContrato"></div>
+                                        <a class="text-xs text-blue-600 hover:underline break-all"
+                                            x-show="s.correo" x-cloak :href="'mailto:' + s.correo"
+                                            x-text="s.correo"></a>
+                                    </td>
+                                    <td class="px-3 py-2 text-sm">
+                                        <span x-show="s.paraQuien === 'titular'" class="text-gray-500 italic">El
+                                            titular</span>
+                                        <span x-show="s.paraQuien !== 'titular'" x-text="s.nombrePaciente"></span>
+                                    </td>
+                                    <td class="px-3 py-2 text-sm" x-text="textoBonito(s.tipoPaciente)"></td>
+                                    <td class="px-3 py-2 text-sm" x-text="textoBonito(s.tipoAtencion)"></td>
+                                    <td class="px-3 py-2 text-sm" x-text="s.fecha"></td>
+                                    <td class="px-3 py-2">
+                                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded"
+                                            :class="claseEstatus(s.estatus)" x-text="etiquetaEstatus(s.estatus)"></span>
+                                        <div class="text-xs text-gray-500 mt-1" x-show="s.folioGenerado" x-cloak
+                                            x-text="s.folioGenerado"></div>
+                                        <div class="text-xs text-red-500 mt-1 max-w-[12rem]" x-show="s.motivoRechazo"
+                                            x-cloak x-text="s.motivoRechazo"></div>
+                                        <div class="text-xs text-gray-400 mt-1" x-show="s.atendidaPor" x-cloak
+                                            x-text="'por ' + s.atendidaPor"></div>
+                                    </td>
+                                    <td class="px-3 py-2 text-sm">
+                                        <div class="flex space-x-2" x-show="s.estatus === 'pendiente'">
+                                            <button x-on:click.prevent="abrirAprobar(s.id)" title="Aprobar y emitir pase"
+                                                class="bg-green-500 hover:bg-green-600 text-white font-bold py-1 px-2 rounded">
+                                                <i class="fa-solid fa-check"></i>
+                                            </button>
+                                            <button x-on:click.prevent="abrirRechazar(s.id)" title="Rechazar"
+                                                class="bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-2 rounded">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </div>
+                                        <button x-show="s.estatus === 'aprobada' && s.folioId" x-cloak
+                                            x-on:click.prevent="regeneratePDF(s.folioId)" title="Descargar PDF del pase"
+                                            class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-1 px-2 rounded">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                        </button>
+                                        <span x-show="s.estatus === 'rechazada'" x-cloak
+                                            class="text-gray-400 text-xs">—</span>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                <div class="mt-4 flex items-center justify-between" x-show="solicitudes.length > 0" x-cloak>
+                    <div class="flex items-center space-x-3">
+                        <button x-on:click.prevent="irAPaginaSolicitudes(1)" :disabled="solicitudesFilters.page <= 1"
+                            class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50">Primera</button>
+                        <button x-on:click.prevent="irAPaginaSolicitudes(solicitudesFilters.page - 1)"
+                            :disabled="solicitudesFilters.page <= 1"
+                            class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50">Anterior</button>
+                        <span>Página <strong x-text="solicitudesFilters.page"></strong> de <strong
+                                x-text="solicitudesTotalPages || 1"></strong></span>
+                        <button x-on:click.prevent="irAPaginaSolicitudes(solicitudesFilters.page + 1)"
+                            :disabled="solicitudesFilters.page >= solicitudesTotalPages"
+                            class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50">Siguiente</button>
+                        <button x-on:click.prevent="irAPaginaSolicitudes(solicitudesTotalPages)"
+                            :disabled="solicitudesFilters.page >= solicitudesTotalPages"
+                            class="px-3 py-1 bg-gray-200 rounded disabled:opacity-50">Última</button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label class="text-sm">Tamaño:</label>
+                        <select x-model.number="solicitudesFilters.size" x-on:change="aplicarFiltrosSolicitudes()"
+                            class="px-2 py-1 border border-gray-300 rounded-md">
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <span class="text-sm text-gray-600">Total: <strong x-text="solicitudesTotal"></strong></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================== MODAL: APROBAR SOLICITUD ===================== -->
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+            x-show="showAprobarModal" x-cloak x-transition>
+            <div class="bg-white rounded-lg shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"
+                x-show="solicitudActiva">
+                <h2 class="text-xl font-bold mb-1">Aprobar solicitud</h2>
+                <p class="text-sm text-gray-500 mb-4">
+                    Acuse <strong x-text="solicitudActiva?.folioSolicitud"></strong> ·
+                    <span x-text="textoBonito(solicitudActiva?.tipoPersona)"></span>
+                </p>
+
+                <!-- Aviso para clientes: falta el nombre del titular -->
+                <div class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-md p-3 mb-4"
+                    x-show="solicitudActiva?.tipoPersona === 'cliente'" x-cloak>
+                    <i class="fas fa-circle-info mr-2"></i>
+                    El formulario de clientes sólo captura el número de contrato
+                    (<strong x-text="solicitudActiva?.numeroContrato"></strong>).
+                    Coteje el contrato y capture a nombre de quién se emite el pase.
+                </div>
+
+                <form class="space-y-4" x-on:submit.prevent="confirmarAprobar()">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Nombre del titular <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" x-model="aprobarForm.nombreTitular" required
+                            x-on:blur="aprobarForm.nombreTitular = capitalizeWords(aprobarForm.nombreTitular)"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="Nombre completo del titular del servicio" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Paciente <span class="text-red-500">*</span>
+                            </label>
+                            <select x-model="aprobarForm.tipoPaciente" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                <option value="titular">El titular</option>
+                                <option value="hijo">Hijo(a)</option>
+                                <option value="esposo">Esposo(a)</option>
+                                <option value="beneficiario">Beneficiario</option>
+                            </select>
+                        </div>
+                        <div x-show="aprobarForm.tipoPaciente !== 'titular'" x-cloak>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Nombre del paciente <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" x-model="aprobarForm.nombrePaciente"
+                                x-on:blur="aprobarForm.nombrePaciente = capitalizeWords(aprobarForm.nombrePaciente)"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                placeholder="Nombre completo del paciente" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Fecha <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" x-model="aprobarForm.fecha" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Motivo <span class="text-red-500">*</span>
+                            </label>
+                            <select x-model="aprobarForm.tipoAtencion" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                                <option value="consulta">Consulta</option>
+                                <option value="examen_medico">Examen médico</option>
+                                <option value="accidente">Accidente</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 text-blue-800 text-sm rounded-md p-3">
+                        <i class="fas fa-file-pdf mr-2"></i>
+                        Al aprobar se genera el folio con su código QR y el PDF se descarga automáticamente.
+                    </div>
+
+                    <div class="flex justify-end space-x-2 pt-2">
+                        <button type="button" x-on:click.prevent="cerrarAprobar()"
+                            class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancelar</button>
+                        <button type="submit" :disabled="!aprobarValido() || loading"
+                            :class="aprobarValido() && !loading ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400 cursor-not-allowed'"
+                            class="px-4 py-2 text-white rounded-md">
+                            <i class="fas fa-check mr-2"></i>
+                            <span x-text="loading ? 'Emitiendo...' : 'Aprobar y emitir pase'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ===================== MODAL: RECHAZAR SOLICITUD ==================== -->
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4"
+            x-show="showRechazarModal" x-cloak x-transition>
+            <div class="bg-white rounded-lg shadow-lg w-full max-w-lg p-6" x-show="solicitudActiva">
+                <h2 class="text-xl font-bold mb-1">Rechazar solicitud</h2>
+                <p class="text-sm text-gray-500 mb-4">
+                    Acuse <strong x-text="solicitudActiva?.folioSolicitud"></strong>
+                </p>
+
+                <form class="space-y-4" x-on:submit.prevent="confirmarRechazar()">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Motivo del rechazo <span class="text-red-500">*</span>
+                        </label>
+                        <textarea x-model="motivoRechazo" rows="4" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Ej. El número de contrato no corresponde a un cliente activo."></textarea>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Queda registrado junto con la solicitud, para poder explicar la decisión después.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end space-x-2">
+                        <button type="button" x-on:click.prevent="cerrarRechazar()"
+                            class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancelar</button>
+                        <button type="submit" :disabled="motivoRechazo.trim().length < 5 || loading"
+                            :class="motivoRechazo.trim().length >= 5 && !loading ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-400 cursor-not-allowed'"
+                            class="px-4 py-2 text-white rounded-md">
+                            <i class="fas fa-xmark mr-2"></i>Rechazar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" x-show="showEditModal"
-            x-transition>
+            x-cloak x-transition>
             <div class="bg-white rounded-lg shadow-lg w-full max-w-xl p-6" x-on:click.away="closeEditModal()">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-semibold">Editar Registro</h3>
@@ -274,7 +625,7 @@
         </div>
 
         <!-- Main Content -->
-        <div id="formSection" class="" x-show="!showList" x-transition>
+        <div id="formSection" class="vista" x-show="vista === 'form'">
             <main class="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                 <div class="bg-white rounded-lg shadow-lg p-6">
                     <div class="mb-6">
@@ -440,6 +791,7 @@
         </div>
 
     </div>
+    <script src="/transiciones.js" defer></script>
     <script src="app.js" defer></script>
     <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
 </body>

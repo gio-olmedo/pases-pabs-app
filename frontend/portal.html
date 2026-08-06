@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="/pabs.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Pases Médicos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center py-4">
+                <img src="/pabs.png" alt="Logo" class="h-12 mr-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-semibold text-gray-800">Portal de Pases Médicos</h1>
+                    <p class="text-sm text-gray-500">Empleados y clientes</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <div class="text-center mb-10">
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">¿Qué desea hacer?</h2>
+            <p class="text-gray-600">Seleccione una opción para continuar.</p>
+        </div>
+
+        <!-- ---------- Solicitar ---------- -->
+        <section class="mb-10">
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+                <i class="fas fa-file-circle-plus mr-1 text-blue-500"></i>Solicitar un pase
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <a href="/portal/solicitud/empleado"
+                    class="group bg-white rounded-lg shadow-sm hover:shadow-lg border border-gray-200 hover:border-blue-400 p-6 transition duration-200">
+                    <div class="flex items-start">
+                        <div
+                            class="shrink-0 w-12 h-12 rounded-lg bg-blue-50 group-hover:bg-blue-100 flex items-center justify-center transition duration-200">
+                            <i class="fas fa-id-badge text-xl text-blue-500"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="font-semibold text-gray-800 mb-1">Soy empleado</h4>
+                            <p class="text-sm text-gray-600">
+                                Solicite su pase o el de un familiar con su nombre completo.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-sm font-medium text-blue-600 group-hover:text-blue-800">
+                        Continuar <i class="fas fa-arrow-right ml-1 text-xs"></i>
+                    </div>
+                </a>
+
+                <a href="/portal/solicitud/cliente"
+                    class="group bg-white rounded-lg shadow-sm hover:shadow-lg border border-gray-200 hover:border-blue-400 p-6 transition duration-200">
+                    <div class="flex items-start">
+                        <div
+                            class="shrink-0 w-12 h-12 rounded-lg bg-blue-50 group-hover:bg-blue-100 flex items-center justify-center transition duration-200">
+                            <i class="fas fa-file-contract text-xl text-blue-500"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="font-semibold text-gray-800 mb-1">Soy cliente</h4>
+                            <p class="text-sm text-gray-600">
+                                Solicite su pase o el de un familiar con su número de contrato.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-sm font-medium text-blue-600 group-hover:text-blue-800">
+                        Continuar <i class="fas fa-arrow-right ml-1 text-xs"></i>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- ---------- Consultar ---------- -->
+        <section>
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+                <i class="fas fa-magnifying-glass mr-1 text-green-600"></i>Ya solicité mi pase
+            </h3>
+
+            <a href="/portal/consulta"
+                class="group block bg-white rounded-lg shadow-sm hover:shadow-lg border border-gray-200 hover:border-green-500 p-6 transition duration-200">
+                <div class="flex items-start">
+                    <div
+                        class="shrink-0 w-12 h-12 rounded-lg bg-green-50 group-hover:bg-green-100 flex items-center justify-center transition duration-200">
+                        <i class="fas fa-magnifying-glass text-xl text-green-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h4 class="font-semibold text-gray-800 mb-1">Consultar el estado de mi solicitud</h4>
+                        <p class="text-sm text-gray-600">
+                            Con su número de solicitud y su correo puede ver si ya fue aprobada
+                            y descargar su pase.
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-4 text-sm font-medium text-green-700 group-hover:text-green-900">
+                    Consultar <i class="fas fa-arrow-right ml-1 text-xs"></i>
+                </div>
+            </a>
+        </section>
+
+        <p class="text-center text-xs text-gray-500 mt-10">
+            <i class="fas fa-lock mr-1"></i>
+            Sus datos se utilizan únicamente para tramitar el pase médico.
+        </p>
+
+    </main>
+
+</body>
+
+</html>
