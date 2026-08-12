@@ -5,5 +5,10 @@ module.exports = {
     PORT: process.env.PORT || 3000,
     BCRYPT_ROUNDS: 10,
     TOKEN_EXPIRATION: process.env.TOKEN_EXPIRATION || '24h',
-    APP_URL: process.env.APP_URL || 'http://localhost:3000'
+    APP_URL: process.env.APP_URL || 'http://localhost:3000',
+    PABS_TOKEN: process.env.PABS_TOKEN || '',
+    SIGGO_TOKEN: process.env.SIGGO_TOKEN || '',
+    FIXED_API_TOKEN: process.env.FIXED_API_TOKEN || '',
+    PABS_BASE_URL: process.env.PABS_BASE_URL || 'https://api.pabs-app.com',
+    SIGGO_BASE_URL: process.env.SIGGO_BASE_URL || 'https://api.siggo.com.mx'
 };

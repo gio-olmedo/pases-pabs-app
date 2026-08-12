@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const pdfRoutes = require('./routes/pdf');
 const foliosRoutes = require('./routes/folios');
 const solicitudesRoutes = require('./routes/solicitudes');
+const siggoRoutes = require('./routes/siggo');
 const app = express();
 
 // Necesario para que req.ip refleje la IP real detrás de un proxy inverso
@@ -25,6 +26,8 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 app.use('/api/auth', authRoutes);
 app.use('/api/folios', foliosRoutes);
 app.use('/api/solicitudes', solicitudesRoutes);
+app.use('/gateway', siggoRoutes);
+app.use('/api/gateway', siggoRoutes);
 app.use('/api', pdfRoutes);
 
 // Rutas para servir el frontend
