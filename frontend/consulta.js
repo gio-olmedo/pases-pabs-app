@@ -18,11 +18,14 @@ window.consultaApp = function () {
         resultado: null,
 
         init() {
-            // El enlace que se comparte tras solicitar puede traer el acuse ya
-            // puesto (/consulta?acuse=SOL-000123) para ahorrarle el tecleo.
+            // El enlace que se comparte tras solicitar puede traer el acuse y el
+            // correo ya puestos (/consulta?acuse=SOL-000123&correo=a@b.com) para
+            // ahorrarle el tecleo.
             const params = new URLSearchParams(window.location.search);
             const acuse = params.get('acuse');
+            const correo = params.get('correo');
             if (acuse) this.form.folioSolicitud = acuse.toUpperCase();
+            if (correo) this.form.correo = correo.toLowerCase();
         },
 
         formValido() {
