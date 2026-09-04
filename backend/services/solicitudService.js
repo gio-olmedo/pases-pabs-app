@@ -45,12 +45,19 @@ class SolicitudService {
     notificarEstatus(solicitud, extra = {}) {
         const nombre = solicitud.nombreTitular || solicitud.numeroContrato || 'Solicitante';
 
+        // Con acuse + correo precargados, el solicitante llega directo a su
+        // resultado sin tener que volver a capturarlos.
+        const url = `${APP_URL}/portal/consulta?${new URLSearchParams({
+            acuse: solicitud.folioSolicitud,
+            correo: solicitud.correo
+        })}`;
+
         this.notificacionService.notificarSinFallar({
             to: solicitud.correo,
             name: nombre,
             status: solicitud.estatus,
             solicitudNo: solicitud.folioSolicitud,
-            url: `${APP_URL}/portal/consulta`,
+            url,
             ...extra
         });
     }
