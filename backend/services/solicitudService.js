@@ -1,6 +1,8 @@
 const { AppDataSource } = require('../config/database');
 const { Solicitudes } = require('../entities/Solicitudes');
 const { foliosService } = require('./folioService');
+const { notificacionService } = require('./notificacionService');
+const { APP_URL } = require('../config/constants');
 
 // Catálogos aceptados. Se validan en el servidor porque el endpoint de
 // creación es público: no se puede confiar en la validación del navegador.
@@ -34,6 +36,23 @@ class SolicitudService {
     constructor(solicitudRepository = null, folioService = null) {
         this.solicitudRepository = solicitudRepository || AppDataSource.getRepository(Solicitudes);
         this.folioService = folioService || foliosService;
+        this.notificacionService = notificacionService;
+    }
+
+    // Dispara (sin esperar ni tumbar el flujo) el correo de estatus de una
+    // solicitud. El nombre a saludar es el del titular; para clientes recién
+    // creados aún no se captura, así que se usa el número de contrato.
+    notificarEstatus(solicitud, extra = {}) {
+        const nombre = solicitud.nombreTitular || solicitud.numeroContrato || 'Solicitante';
+
+        this.notificacionService.notificarSinFallar({
+            to: solicitud.correo,
+            name: nombre,
+            status: solicitud.estatus,
+            solicitudNo: solicitud.folioSolicitud,
+            url: `${APP_URL}/portal/consulta`,
+            ...extra
+        });
     }
 
     // ------------------------------------------------------------------
@@ -164,6 +183,8 @@ class SolicitudService {
         });
 
         const guardada = await this.solicitudRepository.save(nueva);
+
+        this.notificarEstatus(guardada);
 
         // Sólo se devuelve el acuse: la página pública no necesita el resto.
         return { folioSolicitud: guardada.folioSolicitud };
@@ -399,6 +420,9 @@ class SolicitudService {
         solicitud.folioId = nuevoFolio.id;
 
         await this.solicitudRepository.save(solicitud);
+
+        this.notificarEstatus(solicitud, { folioPase: solicitud.folioGenerado });
+
         return solicitud;
     }
 
@@ -416,6 +440,9 @@ class SolicitudService {
         solicitud.fechaAtencion = new Date();
 
         await this.solicitudRepository.save(solicitud);
+
+        this.notificarEstatus(solicitud, { motivo: motivoLimpio });
+
         return solicitud;
     }
 }
